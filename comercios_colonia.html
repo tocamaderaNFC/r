@@ -77,7 +77,8 @@ const saveRej=()=>{try{localStorage.setItem("rej",JSON.stringify(rej))}catch(e){
 const saveUrls=()=>{try{localStorage.setItem("custom_urls",JSON.stringify(customUrls))}catch(e){}};
 const $=id=>document.getElementById(id);
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const safeHttp=u=>typeof u==="string"&&/^https?:\/\//i.test(u.trim())?u.trim():"";
 const gs=(n,net)=>"https://www.google.com/search?q="+encodeURIComponent('"'+n+'" Colonia del Sacramento '+net);
 
 function chips(){
@@ -85,16 +86,18 @@ function chips(){
 }
 function row(d){
   const isRej = !!rej[d.id];
-  const isCustom = !!customUrls[d.id];
-  const u = isCustom ? customUrls[d.id] : (RV + d.id);
+  const customU = safeHttp(customUrls[d.id]);
+  const isCustom = !!customU;
+  const u = isCustom ? customU : (RV + d.id);
+  const eid = esc(d.id);
   if(mode==="r"){
     const cr="falconburnstudio.html?name="+encodeURIComponent(d.n)+"&url="+encodeURIComponent(u);
-    return `<div class="item${isRej?" rej":""}"><div class="row"><div class="info"><div class="name">${esc(d.n)}</div><div class="rub">${esc(d.r)}</div><div class="url" title="${esc(u)}">${esc(u)}</div></div><div class="actions"><button data-c="${esc(u)}">Copiar</button><button class="b-ed${isCustom?" custom":""}" data-ed="${d.id}" title="${isCustom?"URL editada manualmente (click para modificar)":"Editar URL de Google"}">✏️</button><a class="b b-cr" href="${cr}" target="_blank" rel="noopener">Crear</a><button class="b-rej${isRej?" on":""}" data-rej="${d.id}">${isRej?"✕ Rechazado":"Rechazado"}</button></div></div></div>`;
+    return `<div class="item${isRej?" rej":""}"><div class="row"><div class="info"><div class="name">${esc(d.n)}</div><div class="rub">${esc(d.r)}</div><div class="url" title="${esc(u)}">${esc(u)}</div></div><div class="actions"><button data-c="${esc(u)}">Copiar</button><button class="b-ed${isCustom?" custom":""}" data-ed="${eid}" title="${isCustom?"URL editada manualmente (click para modificar)":"Editar URL de Google"}">✏️</button><a class="b b-cr" href="${cr}" target="_blank" rel="noopener">Crear</a><button class="b-rej${isRej?" on":""}" data-rej="${eid}">${isRej?"✕ Rechazado":"Rechazado"}</button></div></div></div>`;
   }
-  const s=store[d.id]||"";
+  const s=safeHttp(store[d.id]);
   const inner=s
-   ?`<div class="saved"><span class="lnk">${esc(s)}</span><a class="b s" href="${esc(s)}" target="_blank" rel="noopener">Abrir</a><button data-c="${esc(s)}">Copiar</button><button class="x" data-del="${d.id}">✕</button></div>`
-   :`<div class="sv"><input class="lk" data-id="${d.id}" placeholder="Pegá acá el link verificado"><button data-add="${d.id}">Guardar</button></div>`;
+   ?`<div class="saved"><span class="lnk">${esc(s)}</span><a class="b s" href="${esc(s)}" target="_blank" rel="noopener">Abrir</a><button data-c="${esc(s)}">Copiar</button><button class="x" data-del="${eid}">✕</button></div>`
+   :`<div class="sv"><input class="lk" data-id="${eid}" placeholder="Pegá acá el link verificado"><button data-add="${eid}">Guardar</button></div>`;
   return `<div class="item${isRej?" rej":""}"><div class="name">${esc(d.n)}</div><div class="rub">${esc(d.r)}</div><div class="soc"><a class="b s" target="_blank" rel="noopener" href="${gs(d.n,"instagram")}">🔎 Instagram</a><a class="b s" target="_blank" rel="noopener" href="${gs(d.n,"facebook")}">🔎 Facebook</a><a class="b s" target="_blank" rel="noopener" href="${gs(d.n,"")}">🔎 Web</a></div>${inner}</div>`;
 }
 function render(){
@@ -138,8 +141,11 @@ $("list").addEventListener("click",e=>{
       const val=next.trim();
       if(!val||val===(RV+id)){
         delete customUrls[id];
+      }else if(safeHttp(val)){
+        customUrls[id]=safeHttp(val);
       }else{
-        customUrls[id]=val;
+        alert("La URL debe empezar con http:// o https://");
+        return;
       }
       saveUrls();
       render();
