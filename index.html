@@ -39,8 +39,8 @@
       fetch("./links.json?v=" + Date.now()) // anti-caché para actualizaciones instantáneas
         .then(res => res.json())
         .then(data => {
-          const target = data[id];
-          if (target && target.trim() !== "") {
+          const target = typeof data[id] === "string" ? data[id].trim() : "";
+          if (/^https:\/\//i.test(target)) {
             window.location.replace(target);
           } else {
             document.getElementById("msg").innerText = `Soporte #${id} disponible para activación.`;
